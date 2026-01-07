@@ -1,0 +1,157 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  firstName String
+  lastName  String
+  phone     String?
+  roleId    Int
+  role      Role     @relation(fields: [roleId], references: [id])
+  
+  entrepreneurships Entrepreneurship[]
+  mentorshipsProvided Mentorship[] @relation("TutorMentorships")
+  reviewsGiven Review[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("usuarios")
+}
+
+model Role {
+  id          Int     @id @default(autoincrement())
+  name        String  @unique // ADMIN, TUTOR, ENTREPRENEUR
+  description String?
+  users       User[]
+
+  @@map("roles")
+}
+
+model Category {
+  id          Int     @id @default(autoincrement())
+  name        String  @unique
+  description String?
+  entrepreneurships Entrepreneurship[]
+
+  @@map("categorias")
+}
+
+model Entrepreneurship {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?  @db.Text
+  ownerId     Int
+  owner       User     @relation(fields: [ownerId], references: [id])
+  categoryId  Int
+  category    Category @relation(fields: [categoryId], references: [id])
+  
+  status      EntrepreneurshipStatus @default(PENDING)
+  
+  products    Product[]
+  mentorships Mentorship[]
+  socialLinks SocialLink[]
+  reviews     Review[]
+  events      EventParticipacion[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("emprendimientos")
+}
+
+enum EntrepreneurshipStatus {
+  PENDING
+  ACTIVE
+  INACTIVE
+  GRADUATED
+}
+
+model Product {
+  id                 Int              @id @default(autoincrement())
+  name               String
+  description        String?          @db.Text
+  price              Decimal?         @db.Decimal(10, 2)
+  imageUrl           String?
+  entrepreneurshipId Int
+  entrepreneurship   Entrepreneurship @relation(fields: [entrepreneurshipId], references: [id])
+  
+  isFeatured         Boolean          @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("productos")
+}
+
+model Mentorship {
+  id                 Int              @id @default(autoincrement())
+  date               DateTime
+  topic              String
+  tutorId            Int
+  tutor              User             @relation("TutorMentorships", fields: [tutorId], references: [id])
+  entrepreneurshipId Int
+  entrepreneurship   Entrepreneurship @relation(fields: [entrepreneurshipId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("mentorias")
+}
+
+model SocialLink {
+  id                 Int              @id @default(autoincrement())
+  platform           String           // Whatsapp, Instagram, Website
+  url                String
+  entrepreneurshipId Int
+  entrepreneurship   Entrepreneurship @relation(fields: [entrepreneurshipId], references: [id])
+
+  @@map("redes_sociales")
+}
+
+model Review {
+  id                 Int              @id @default(autoincrement())
+  rating             Int              // 1-5
+  comment            String?
+  userId             Int
+  user               User             @relation(fields: [userId], references: [id])
+  entrepreneurshipId Int
+  entrepreneurship   Entrepreneurship @relation(fields: [entrepreneurshipId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@map("resenas")
+}
+
+model Event {
+  id          Int      @id @default(autoincrement())
+  name        String
+  description String?
+  startDate   DateTime
+  endDate     DateTime
+  
+  participations EventParticipacion[]
+
+  @@map("eventos")
+}
+
+model EventParticipacion {
+  id                 Int              @id @default(autoincrement())
+  eventId            Int
+  event              Event            @relation(fields: [eventId], references: [id])
+  entrepreneurshipId Int
+  entrepreneurship   Entrepreneurship @relation(fields: [entrepreneurshipId], references: [id])
+
+  @@map("participacion_eventos")
+}
